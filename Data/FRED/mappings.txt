@@ -1,0 +1,24 @@
+fred_series_names_adjusted = {
+    "A261RX1Q020SBEA": "Real Gross Domestic Income (Chained 2009 Dollars, Quarterly SAAR)",  # Real GDI
+    "BAMLC0A4CBBB": "ICE BofA BBB US Corporate Index Option‑Adjusted Spread",  # Corporate credit spread OAS :contentReference[oaicite:0]{index=0}
+    "CMRMTSPL": "Real Manufacturing and Trade Industries Sales",
+    "CP": "Civilian Population",
+    "DAUTOSAAR": "Automobile Sales: Units (SAAR)",
+    "DPCCRV1Q225SBEA": "Personal Consumption Expenditures: Chain‑Type Price Index (Quarterly)",
+    "DSPIC96": "Real Disposable Personal Income",
+    "GDPC1": "Real Gross Domestic Product (Chained Dollars, SAAR)",
+    "HOUST": "Housing Starts: Total: New Privately Owned Housing Units Started",
+    "HTRUCKSSAAR": "Heavy Duty Truck Sales (SAAR)",
+    "IC4WSA": "Industrial Capacity Utilization: Manufacturing",
+    "ICNSA": "Industrial Production Index (Total Index)",
+    "INDPRO": "Industrial Production Index",
+    "M1REAL": "Real M1 Money Stock",
+    "M2REAL": "Real M2 Money Stock",
+    "NFCI": "National Financial Conditions Index",
+    "PAYEMS": "All Employees: Total Nonfarm Payrolls",  # Total nonfarm payroll employment :contentReference[oaicite:1]{index=1}
+    "PPIACO": "Producer Price Index: All Commodities",
+    "PRFI": "Private Residential Fixed Investment",  # Private residential investment :contentReference[oaicite:2]{index=2}
+    "TCU": "Total Capacity Utilization",
+    "U2RATE": "Unemployment Rate (U‑2)", 
+    "UMCSENT": "University of Michigan: Consumer Sentiment Index"
+}
