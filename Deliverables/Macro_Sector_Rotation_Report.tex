@@ -1,0 +1,292 @@
+\documentclass[12pt,letterpaper]{article}
+\usepackage[margin=1in]{geometry}
+\usepackage{setspace}
+\usepackage{amsmath,amssymb}
+\usepackage{booktabs}
+\usepackage{graphicx}
+\usepackage{array}
+\usepackage{float}
+\usepackage{url}
+\usepackage[hidelinks]{hyperref}
+\usepackage{caption}
+\graphicspath{{../Plots_Report/}{Plots_Report/}}
+\doublespacing
+\setlength{\emergencystretch}{3em}
+
+\title{Macroeconomic Regime Identification and Systematic Sector Rotation\\}
+\author{Julien Waxweiler \and Nathan Abraham \and Rustam Garipov \and Milin Shah \and Matthew Napoli}
+\date{December 2026}
+
+\begin{document}
+\maketitle
+
+\section{Executive Summary}
+We study whether macroeconomic regimes help explain differences in the returns and risks of 20 U.S. industry exchange-traded funds (ETFs). A supervised growth--inflation classifier is compared with a Gaussian mixture model (GMM) and a Gaussian hidden Markov model (HMM). Each regime-aware portfolio uses Fama--French factors and state indicators in sector-level OLS models, ranks expected returns, and equal-weights the top 10 ETFs monthly.
+
+The HMM identifies a low-capacity-utilization state with elevated unemployment changes and sector volatility. HMM classifications switch less often than GMM classifications. The portfolio backtest favors the regime-aware portfolios in the mixture sample but not the supervised strategy in its separate sample.
+
+\section{Motivation and Economic Mechanism}
+We ask whether growth, inflation, rates, and credit conditions help distinguish sector returns beyond common factor exposures. Stronger payroll growth may support retail and housing cash flows in a weak economy, but it can also increase expected policy rates and discount rates in an inflationary expansion. Rate-sensitive sectors may therefore respond differently to the same economic development. These mechanisms motivate the models. The analysis builds on Fama and French \cite{fama2015} and Vrontos et al.\ \cite{vrontos2021}.
+
+\section{Data and Measurement}
+The dataset contains 62 macroeconomic series, 61 Treasury maturities, five Fama--French factors, and 20 industry ETFs with monthly observations from July 1990 to November 2025. The mixture model removes redundant features, differences selected macro series, and replaces the yield-curve panel with three training-sample principal components. Macroeconomic data principally come from FRED and underlying agency releases \cite{fred,bls,bea}; factors come from the Kenneth French Data Library \cite{kenfrench}, and yield-curve data are associated with Liu and Wu \cite{liuwu2021}.
+
+Quarterly observations are forward-filled in the monthly data. Forward filling alone does not establish when a value was published or eliminate look-ahead bias, and revised data can differ from what was available at a historical decision date. The portfolio evaluations have different holdout endpoints, so their results are reported separately.
+
+\begin{table}[htbp]
+\centering
+\caption{Principal inputs and their intended use}
+\label{tab:inputs}
+\small
+\begin{tabular}{p{0.20\textwidth}p{0.40\textwidth}p{0.29\textwidth}}
+\toprule
+Input & Examples and transformation & Role \\
+\midrule
+Growth & Payrolls, production, income, capacity utilization, housing; changes or standardized levels & Quadrant labels and latent-state inputs \\
+Inflation & CPI, PCE, producer prices, expectations; monthly changes & Quadrant labels and state inputs \\
+Rates and credit & Treasury maturities, policy rate, credit spread; yield-curve PCA & State identification and policy channel \\
+Equities & 20 industry ETF price series; monthly returns & Conditional distributions and allocation universe \\
+Factors & Market excess return, SMB, HML, RMW, CMA and risk-free rate & Risk adjustment and forecast features \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\section{Regime Identification}
+\subsection{Growth--Inflation Quadrants}
+The supervised macroeconomic approach starts from separate inflation and growth baskets. The inflation basket uses CPI, PCE inflation, a manufacturing producer price index, and one-year inflation expectations; the growth basket includes industrial production, payrolls, real personal income excluding transfers, capacity utilization, and housing starts. Relevant price and activity levels are transformed to percentage changes, and capacity utilization and expected inflation are scaled to decimals.
+
+The intended economic construction compares growth and inflation scores with a trailing reference distribution. For a score $F_t$ and window $W=24$, the standardized signal is
+\begin{equation}
+ z_t=\frac{F_t-\mu_{t-1}}{\sigma_{t-1}},\qquad
+ \mu_{t-1}=\frac{1}{W}\sum_{j=1}^{W}F_{t-j}.
+\end{equation}
+With $\theta=0.6$, the four quadrant definitions are as follows.
+\begin{table}[htbp]
+\centering
+\caption{Growth--inflation quadrant definitions}
+\label{tab:quads}
+\begin{tabular}{llll}
+\toprule
+State & Growth signal & Inflation signal & Working description \\
+\midrule
+Q1 & Above $+\theta$ & Below $-\theta$ & Strong growth, low inflation \\
+Q2 & Above $+\theta$ & Above $+\theta$ & Strong growth, high inflation \\
+Q3 & Below $-\theta$ & Above $+\theta$ & Weak growth, high inflation \\
+Q4 & Below $-\theta$ & Below $-\theta$ & Weak growth, low inflation \\
+\bottomrule
+\end{tabular}
+\end{table}
+If neither signal pair meets a threshold, the preceding classification is carried forward. Early months can remain unclassified until a threshold is reached. The labels are relative to the reference distribution, not absolute measures of recession or inflation. PCA is refitted on an expanding history at each date, followed by a trailing 24-observation normalization. The indicator matrix is transposed before PCA is fitted; consequently, the components and explained-variance figures should not be interpreted as conventional time-series PCA factor scores without further validation of orientation, scaling, and sign stability. High explained variance alone does not establish strong co-movement across indicators.
+
+Figure~\ref{fig:supervised-regimes} shows the explained-variance series and resulting quadrant labels. The quadrant strip represents the constructed target series, not the random forest's predicted regimes.
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=0.72\textwidth]{supervised_pca_variance.png}\\
+\includegraphics[width=0.90\textwidth]{supervised_quadrant_regimes.png}
+\caption{PC1 explained-variance ratios for inflation and growth (top) and constructed growth--inflation quadrant labels (bottom).}
+\label{fig:supervised-regimes}
+\end{figure}
+
+Logistic regression, support vector machines, random forest, and gradient boosting are considered for next-period regime classification. The random forest attains an initial cross-validation balanced accuracy of 0.670 and a rolling test accuracy of 0.817 over 60 months. These are different metrics: balanced accuracy averages class-specific recall, whereas test accuracy measures the overall share correctly classified. Model selection uses grouped stratified cross-validation.
+
+\subsection{Gaussian Mixture Model}
+The GMM models the density of a standardized macroeconomic feature vector $x_t$ as
+\begin{equation}
+ f(x_t)=\sum_{k=1}^{K}\pi_k\,\phi(x_t;\mu_k,\Sigma_k),\qquad
+ \sum_{k=1}^{K}\pi_k=1,
+\end{equation}
+where $\phi$ is a multivariate Gaussian density. The model uses three components and diagonal covariance matrices. Yield-curve PCA and the scaler are fitted on the designated training sample; the fitted transformations and mixture are then applied to the holdout. The component probabilities are soft classifications, while a hard label takes the highest probability. 
+
+The GMM and HMM use the same selected macro features. Figure~\ref{fig:dendrogram} shows a complete-linkage hierarchy calculated on the unstandardized training features before the GMM scaling step. It is an exploratory guide, not proof of a uniquely correct number of states.
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=0.64\textwidth]{mixture_dendrogram.png}
+\caption{Truncated hierarchical clustering dendrogram for the mixture training sample. Parenthesized leaf labels indicate the number of observations in each displayed group.}
+\label{fig:dendrogram}
+\end{figure}
+
+\subsection{Gaussian Hidden Markov Model}
+An HMM adds a transition matrix $A$, where $A_{ij}=\Pr(S_t=j\mid S_{t-1}=i)$, to Gaussian state-dependent emissions. Parameters are fitted on the ordered training sequence by expectation--maximization, initialized from the GMM, and held fixed during the holdout. For emission density $b_k(x_t)$, the filtered probability is
+\begin{equation}
+ p^-_{t}=p_{t-1}A,\qquad
+ p_t(k)=\frac{p^-_t(k)b_k(x_t)}{\sum_j p^-_t(j)b_j(x_t)}.
+\end{equation}
+
+The distinction between filtered and smoothed probabilities is central. A filtered probability uses observations through the current date; a smoothed probability can use future observations and is unsuitable as a real-time signal. The endpoint filtered state from training is used to initialize the sequential holdout filter. 
+
+\section{Empirical Results: States and Sectors}
+\subsection{HMM State Profiles and Persistence}
+The estimated HMM transition matrix and selected state means are shown below. Means are expressed in training-sample standard deviations. For the unemployment and CPI variables, a positive number indicates a value above the training-sample average \emph{change}, not necessarily a positive absolute change or a high inflation level.
+\begin{table}[htbp]
+\centering
+\caption{Estimated HMM transition matrix: rows are current state}
+\label{tab:transition}
+\begin{tabular}{lrrr}
+\toprule
+From / to & State 0 & State 1 & State 2 \\
+\midrule
+State 0 & 0.974 & 0.026 & 0.000 \\
+State 1 & 0.060 & 0.841 & 0.099 \\
+State 2 & 0.008 & 0.024 & 0.967 \\
+\bottomrule
+\end{tabular}
+\end{table}
+\begin{table}[htbp]
+\centering
+\caption{Selected HMM state means and holdout assignments}
+\label{tab:profiles}
+\begin{tabular}{lrrrrr}
+\toprule
+State & Yield PC1 & Capacity & $\Delta$ unemployment & $\Delta\log$ CPI & Months \\
+\midrule
+0 & 0.75 & 0.81 & -0.12 & 0.11 & 47 \\
+1 & 0.02 & -0.77 & 1.12 & -0.03 & 20 \\
+2 & -0.96 & -0.71 & -0.31 & -0.12 & 16 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+State 0 combines above-average capacity utilization with an unemployment change slightly below its training average. State 1 combines low capacity utilization with an unusually large increase in unemployment, a pattern consistent with labor-market stress. State 2 also has below-average capacity utilization, but its unemployment change and CPI change are below their respective training averages. The yield principal component should be interpreted using its actual loadings; a positive or negative score alone does not establish a steep or inverted curve. 
+
+In the holdout comparison, GMM and HMM labels have 85.5\% same-number agreement, with 28 and 16 hard-state switches, respectively. Component numbers are arbitrary, although the HMM is initialized using the GMM, so raw same-number agreement is not a label-invariant measure of economic agreement. The lower HMM switch count is consistent with persistence, but the HMM also re-estimates emission parameters; the difference cannot be attributed solely to the transition matrix. 
+
+Figure~\ref{fig:hmm-regimes} maps the hard HMM classifications over the training and holdout periods. The holdout states use filtered probabilities, rather than future observations, conditional on the monthly inputs.
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=0.95\textwidth]{hmm_regime_classifications.png}
+\caption{Hard HMM regime classifications. The dashed line marks the start of the holdout.}
+\label{fig:hmm-regimes}
+\end{figure}
+
+\subsection{Conditional Industry Returns}
+Capacity utilization and the first yield-curve component help distinguish the GMM clusters, as illustrated in Figure~\ref{fig:features}. 
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=0.90\textwidth]{distrib_factors_clusters.png}
+\caption{GMM feature distributions by cluster. Sample labeling requires verification.}
+\label{fig:features}
+\end{figure}
+
+The industry heatmaps suggest that return distributions and volatilities vary across inferred states (Figure~\ref{fig:gmmheat}). The crisis-like GMM cluster shows low average returns for several financial and energy-related funds, together with higher volatility. Differences are not uniform: some sectors show positive average returns even in that cluster.
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=0.47\textwidth]{mean_industry_heatmap.png}
+\hfill
+\includegraphics[width=0.47\textwidth]{vol_industry_heatmap.png}
+\caption{GMM conditional monthly mean returns (left) and volatilities (right), in percent.}
+\label{fig:gmmheat}
+\end{figure}
+
+Monthly volatility for oil and gas services and exploration is particularly high in HMM state 1, at approximately 20.75\% and 22.01\%, respectively. State 2 has 16 hard-classified holdout months and, in that sample, comparatively high average returns in metals and mining and oil and gas. Figure~\ref{fig:hmm-sector-heatmap} presents the complete HMM sector comparison. State 1 is the most visibly volatile environment, while state 2 contains stronger conditional returns in selected cyclical and commodity-linked industries. These patterns are descriptive conditional summaries, not evidence that the exposures can be chosen profitably in advance.
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=0.78\textwidth]{hmm_sector_returns_volatility.png}
+\caption{HMM-regime conditional sector performance in the holdout sample. The left panel reports average monthly returns and the right panel reports monthly volatility, both in percent.}
+\label{fig:hmm-sector-heatmap}
+\end{figure}
+
+\subsection{Factor-Adjusted Evidence}
+As a descriptive test, an FF5 regression is augmented with regime indicators:
+\begin{equation}
+ R_{i,t}=\alpha_i+\beta_i^{\top}F_t+
+ \sum_{k=2}^{K}\gamma_{i,k}D_{k,t}+\varepsilon_{i,t}.
+\label{eq:explanatory}
+\end{equation}
+One regime is omitted as a reference category. A joint Wald test considers whether the included regime coefficients are zero using heteroskedasticity- and autocorrelation-consistent standard errors. For the 59-observation S\&P 500 regression using predicted supervised regimes, the joint test gives $p=0.0012$. The dependent variable is the S\&P 500 return. This aggregate-market regression is distinct from the sector-level portfolio forecasts.
+
+\section{Portfolio Construction and Risk Management}
+\subsection{Signal and Allocation Rule}
+The mixture portfolio uses hard GMM or HMM states and the five factors in expanding-window OLS models fitted separately to each ETF. The supervised portfolio uses a rolling random forest for the growth--inflation state and OLS for sector return ranking. With $F_t$ denoting FF5 and $D_{k,t}$ a state indicator, the sector forecast takes the form
+\begin{equation}
+ \widehat R_{i,t+1}=\widehat\alpha_{i,t}+\widehat\beta_{i,t}^{\top}F_t+
+ \sum_{k=2}^{K}\widehat\gamma_{i,k,t}D_{k,t}.
+\label{eq:forecast}
+\end{equation}
+The top 10 available forecasts receive equal weights and the portfolio rebalances monthly. For the selected set $\mathcal S_t$, the target weights and return are
+\begin{equation}
+ w_{i,t}=\frac{\mathbf 1\{i\in\mathcal S_t\}}{|\mathcal S_t|},\qquad
+ R_{p,t+1}=\sum_i w_{i,t}R_{i,t+1}.
+\end{equation}
+The long-only holdings can be concentrated in correlated sectors and retain broad equity-market exposure. Equation~\eqref{eq:forecast} expresses the intended forecast horizon.
+
+\subsection{Benchmarks}
+The equal-weight benchmark allocates equally across available ETFs. A second portfolio starts with equal capital and lets each allocation drift with realized returns. We call it the \emph{cumulative-capital proxy}; it is not a true market-cap-weighted benchmark because historical market-cap or fund-asset weights are unavailable.
+
+\section{Preliminary Results}
+Tables~\ref{tab:mixport} and \ref{tab:support} report portfolio results for top-10 forecast selections using monthly observations beginning in February 2018. The mixture evaluation contains 83 holdout months and the supervised evaluation contains 94. 
+
+\begin{table}[htbp]
+\centering
+\caption{Mixture-model portfolio results, 83 holdout months}
+\label{tab:mixport}
+\small
+\begin{tabular}{lrrrrr}
+\toprule
+Portfolio & Cumulative & Ann. return & Ann. vol. & Sharpe & Max DD \\
+\midrule
+Equal weight & 87.28\% & 9.50\% & 23.98\% & 0.502 & -37.12\% \\
+Cumulative-capital proxy & 82.81\% & 9.11\% & 23.11\% & 0.496 & -32.94\% \\
+GMM + FF5 OLS & 100.42\% & 10.57\% & 23.25\% & 0.551 & -34.42\% \\
+HMM + FF5 OLS & 111.23\% & 11.42\% & 23.19\% & 0.585 & -29.90\% \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{table}[htbp]
+\centering
+\caption{Supervised-model portfolio results, 94 holdout months}
+\label{tab:support}
+\small
+\begin{tabular}{lrrrrr}
+\toprule
+Portfolio & Cumulative & Ann. return & Ann. vol. & Sharpe & Max DD \\
+\midrule
+Equal weight & 116.37\% & 10.35\% & 23.38\% & 0.542 & -37.12\% \\
+Cumulative-capital proxy & 118.46\% & 10.49\% & 22.63\% & 0.557 & -32.94\% \\
+Supervised OLS top 10 & 108.11\% & 9.81\% & 22.82\% & 0.529 & -34.07\% \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+In the mixture evaluation the HMM and GMM OLS portfolios exceed the equal-weight benchmark on cumulative return and the reported Sharpe statistic. In the supervised evaluation, the OLS portfolio falls below both benchmarks. Possible explanation could be that unsupervised approaches provide statistical representation of market macro regimes, whereas supervised approach relies purely on economic reasoning. 
+
+Figure~\ref{fig:portfolio-growth} displays the corresponding cumulative wealth paths. 
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=0.82\textwidth]{mixture_portfolio_growth.png}\\
+\includegraphics[width=0.82\textwidth]{supervised_portfolio_growth.png}
+\caption{Mixture (top) and supervised (bottom) portfolio growth paths.}
+\label{fig:portfolio-growth}
+\end{figure}
+
+For $T$ monthly returns, the reported cumulative return, annualized return, and zero-risk-free Sharpe ratio use
+\begin{equation}
+ R_{\mathrm{cum}}=\prod_{t=1}^{T}(1+r_t)-1,\quad
+ R_{\mathrm{ann}}=(1+R_{\mathrm{cum}})^{12/T}-1,\quad
+ \mathrm{Sharpe}=\frac{\sqrt{12}\,\overline r}{s(r)}.
+\end{equation}
+The reported Sharpe ratio uses a zero risk-free rate. Turnover averages absolute changes in \emph{target} weights without adjusting prior holdings for drift, so a constant equal-weight target appears to have zero turnover despite actual rebalancing trades. The drawdown calculation omits initial wealth as a potential peak. 
+
+\subsection{Return Timing and Information Availability}
+Monthly sector returns are constructed from first observations within each month, shifted (to avoid look ahead bias), and aligned with features and subsequent targets. 
+
+The regime models introduce additional qualifications. The HMM and GMM in the mixture experiment are fitted once on the pre-holdout training sample, while the sector OLS models are refitted in an expanding window. Historical in-training regime labels are inferred using parameters estimated over that training sample. That is acceptable as a fixed pre-holdout model design for a later holdout, but it is not a fully historical expanding-window regime-model backtest. The supervised classifier is refitted through the holdout. 
+
+Missing returns are filled with zero in portfolio calculations, and incomplete rows are sometimes dropped. Insufficient OLS observations can also leave forecasts unavailable, potentially producing cash-like returns. These choices can change the effective universe and should be counted when assessing the results.
+
+\section{Investment Risks}
+Historical relationships among macro states, policy expectations, and sector returns may change. The HMM assumes a stable transition process, while the quadrant rule carries the previous state forward between threshold crossings and may react slowly to changes. Sector composition and correlations also evolve, increasing concentration risk even with ten holdings. Stale data, missing prices, fund inception dates, and trading costs add implementation risk. 
+
+\section{Conclusion}
+The HMM classifications distinguish persistent states with different capacity utilization and unemployment changes, and industry return distributions vary across estimated states. Portfolio comparisons are mixed across the separate samples. These results support further assessment of regime-based risk monitoring and sector selection.
+
+\begin{thebibliography}{99}
+\bibitem{fama2015} Fama, E. F., and K. R. French (2015). ``A Five-Factor Asset Pricing Model.'' \emph{Journal of Financial Economics}, 116, 1--22.
+\bibitem{vrontos2021} Vrontos, S. D., J. Galakis, and I. D. Vrontos (2021). ``Modeling and Predicting U.S. Recessions Using Machine Learning Techniques.'' \emph{International Journal of Forecasting}, 37, 647--671.
+\bibitem{liuwu2021} Liu, Y., and J. C. Wu (2021). ``Reconstructing the Yield Curve.'' \emph{Journal of Financial Economics}, 142, 1395--1425.
+\bibitem{fred} Federal Reserve Bank of St. Louis. FRED Economic Data. \url{https://fred.stlouisfed.org/}.
+\bibitem{bls} Bureau of Labor Statistics. Release Calendar. \url{https://www.bls.gov/schedule/}.
+\bibitem{bea} Bureau of Economic Analysis. Release Schedule. \url{https://www.bea.gov/news/schedule/full}.
+\bibitem{kenfrench} French, K. R. Data Library. \url{https://mba.tuck.dartmouth.edu/pages/faculty/ken.french/data_library.html}.
+\end{thebibliography}
+\end{document}

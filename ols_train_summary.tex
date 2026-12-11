@@ -1,0 +1,40 @@
+\begin{center}
+\begin{tabular}{lclc}
+\toprule
+\textbf{Dep. Variable:}    &      ^GSPC       & \textbf{  R-squared:         } &     0.993   \\
+\textbf{Model:}            &       OLS        & \textbf{  Adj. R-squared:    } &     0.993   \\
+\textbf{Method:}           &  Least Squares   & \textbf{  F-statistic:       } &     6429.   \\
+\textbf{Date:}             & Thu, 10 Dec 2026 & \textbf{  Prob (F-statistic):} &     0.00    \\
+\textbf{Time:}             &     15:42:24     & \textbf{  Log-Likelihood:    } &    1790.5   \\
+\textbf{No. Observations:} &         424      & \textbf{  AIC:               } &    -3563.   \\
+\textbf{Df Residuals:}     &         415      & \textbf{  BIC:               } &    -3527.   \\
+\textbf{Df Model:}         &           8      & \textbf{                     } &             \\
+\textbf{Covariance Type:}  &       HAC        & \textbf{                     } &             \\
+\bottomrule
+\end{tabular}
+\begin{tabular}{lcccccc}
+                 & \textbf{coef} & \textbf{std err} & \textbf{z} & \textbf{P$> |$z$|$} & \textbf{[0.025} & \textbf{0.975]}  \\
+\midrule
+\textbf{const}   &       0.0008  &        0.000     &     1.917  &         0.055        &    -1.76e-05    &        0.002     \\
+\textbf{Mkt-RF}  &       0.9993  &        0.006     &   178.877  &         0.000        &        0.988    &        1.010     \\
+\textbf{SMB}     &      -0.1569  &        0.009     &   -17.275  &         0.000        &       -0.175    &       -0.139     \\
+\textbf{HML}     &       0.0389  &        0.010     &     4.022  &         0.000        &        0.020    &        0.058     \\
+\textbf{RMW}     &       0.0582  &        0.013     &     4.512  &         0.000        &        0.033    &        0.083     \\
+\textbf{CMA}     &       0.0226  &        0.014     &     1.583  &         0.113        &       -0.005    &        0.050     \\
+\textbf{Quad\_2} &      -0.0005  &        0.001     &    -0.920  &         0.357        &       -0.002    &        0.001     \\
+\textbf{Quad\_3} &      -0.0010  &        0.001     &    -1.309  &         0.190        &       -0.002    &        0.000     \\
+\textbf{Quad\_4} &      -0.0012  &        0.001     &    -2.157  &         0.031        &       -0.002    &       -0.000     \\
+\bottomrule
+\end{tabular}
+\begin{tabular}{lclc}
+\textbf{Omnibus:}       & 69.876 & \textbf{  Durbin-Watson:     } &    1.478  \\
+\textbf{Prob(Omnibus):} &  0.000 & \textbf{  Jarque-Bera (JB):  } &  153.126  \\
+\textbf{Skew:}          &  0.866 & \textbf{  Prob(JB):          } & 5.61e-34  \\
+\textbf{Kurtosis:}      &  5.380 & \textbf{  Cond. No.          } &     81.3  \\
+\bottomrule
+\end{tabular}
+%\caption{OLS Regression Results}
+\end{center}
+
+Notes: \newline
+ [1] Standard Errors are heteroscedasticity and autocorrelation robust (HAC) using 3 lags and without small sample correction

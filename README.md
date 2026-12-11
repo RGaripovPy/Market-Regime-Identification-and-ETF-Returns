@@ -96,7 +96,7 @@ The primary test is whether the response coefficients are equal across regimes. 
 
 ## 5. Trading Strategy
 
-We propose a monthly systematic sector rotation strategy that adjusts portfolio allocations according to estimated regime probabilities and historical regime-conditional sector performance.
+We propose developing a systematic sector rotation strategy that adjusts portfolio allocations based on estimated macroeconomic regime probabilities and historical regime-conditional sector performance. We hypothesize that a joint assessment of economic conditions can provide incremental information about sector-specific reactions to macroeconomic developments beyond unconditional historical relationships.
 
 Define
 
@@ -117,13 +117,11 @@ The initial strategy will rank eligible ETFs using expected returns or risk-adju
 
 ## 6. Validation and Performance Evaluation
 
-- Use chronological training and testing splits and expanding-window out-of-sample evaluation.
-- Estimate scaling, PCA, regime thresholds, model parameters, and return forecasts using only information available at the decision date.
-- For the HMM, use filtered state probabilities rather than full-sample smoothed probabilities when constructing tradable signals.
-- Account for publication lags, revisions, ETF inception dates, transaction costs, and portfolio turnover.
-- Compare regime-based allocations with a passive broad-market ETF, an equal-weighted sector ETF portfolio, and an unconditional return-based allocation.
+The strategy will be evaluated using expanding-window out-of-sample backtesting, accounting for information availability. Scaling, PCA, regime thresholds, model parameters, and return forecasts will use only information available at the decision date. For the HMM, filtered state probabilities will be used rather than full-sample smoothed probabilities.
 
-Performance metrics will include cumulative returns, annualized return and volatility, Sharpe ratio, maximum drawdown, and turnover. We will also assess regime persistence, sensitivity to alternative model specifications, and the robustness of results across different economic environments.
+The analysis will account for publication lags, revisions, ETF inception dates, transaction costs, and portfolio turnover. Performance will be compared against passive and equal-weighted sector ETF benchmarks.
+
+Primary performance metrics will include cumulative returns, Sharpe ratios, and maximum drawdowns. Annualized return and volatility and turnover will also be reported. We will assess regime persistence, sensitivity to alternative model specifications, and robustness across different economic environments.
 
 Statistical explanatory power, out-of-sample forecast accuracy, and realized trading performance will be evaluated separately. Positive results are not assumed or required.
 
