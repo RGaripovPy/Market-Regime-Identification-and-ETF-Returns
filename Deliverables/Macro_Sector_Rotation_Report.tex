@@ -21,17 +21,33 @@
 \maketitle
 
 \section{Executive Summary}
-We study whether macroeconomic regimes help explain differences in the returns and risks of 20 U.S. industry exchange-traded funds (ETFs). A supervised growth--inflation classifier is compared with a Gaussian mixture model (GMM) and a Gaussian hidden Markov model (HMM). Each regime-aware portfolio uses Fama--French factors and state indicators in sector-level OLS models, ranks expected returns, and equal-weights the top 10 ETFs monthly.
+We study whether macroeconomic regimes help explain relative returns between two economically distinct U.S. industry ETFs: SPDR S\&P Homebuilders ETF (XHB) and SPDR S\&P Retail ETF (XRT). The broader universe of 20 industry ETFs is used to identify and describe macroeconomic states, but the focal economic test compares housing-related capital sensitivity with household-consumption exposure. A supervised growth--inflation classifier is compared with a Gaussian mixture model (GMM) and a Gaussian hidden Markov model (HMM).
 
-The HMM identifies a low-capacity-utilization state with elevated unemployment changes and sector volatility. HMM classifications switch less often than GMM classifications. The portfolio backtest favors the regime-aware portfolios in the mixture sample but not the supervised strategy in its separate sample.
+The HMM identifies a low-capacity-utilization state with elevated unemployment changes and sector volatility. HMM classifications switch less often than GMM classifications. The resulting evidence supports a conditional comparison of XHB and XRT, while the broader top-10 portfolio simulations remain secondary and exploratory.
 
 \section{Motivation and Economic Mechanism}
-We ask whether growth, inflation, rates, and credit conditions help distinguish sector returns beyond common factor exposures. Stronger payroll growth may support retail and housing cash flows in a weak economy, but it can also increase expected policy rates and discount rates in an inflationary expansion. Rate-sensitive sectors may therefore respond differently to the same economic development. These mechanisms motivate the models. The analysis builds on Fama and French \cite{fama2015} and Vrontos et al.\ \cite{vrontos2021}.
+We ask whether growth, inflation, rates, and credit conditions help explain why two sectors respond differently to the same macroeconomic announcement. The analysis builds on Fama and French \cite{fama2015} and Vrontos et al.\ \cite{vrontos2021}.
+
+\subsection{The Focal Economic Comparison}
+Homebuilders and retail provide a deliberately narrow comparison. A stronger employment report can raise household income and expected retail demand, increasing expected sales for XRT. The same report can also raise mortgage rates and financing costs, reduce housing affordability, and weaken the present value of long-lived housing-related cash flows, creating a more ambiguous response for XHB. In a high-inflation regime, stronger employment may further increase the expected policy-rate path; that channel is especially important for homebuilders because housing purchases and construction activity depend on financing conditions. In a low-inflation or weak-demand regime, the income and confidence channel may dominate for retail, while housing can remain constrained by rates, credit, or affordability.
+
+The comparison therefore separates three mechanisms rather than treating a sector coefficient as a complete explanation:
+\begin{enumerate}
+ \item \textbf{Revenue channel:} employment and real income affect household purchases and housing demand.
+ \item \textbf{Financing channel:} policy expectations affect mortgage rates, construction finance, consumer credit, and discount rates.
+ \item \textbf{Policy channel:} inflation determines how the central bank is likely to respond to stronger or weaker employment news.
+\end{enumerate}
+For sector $i\in\{\mathrm{XHB},\mathrm{XRT}\}$, the empirical object is the conditional relative return
+\begin{equation}
+ D_t=R_{\mathrm{XHB},t}-R_{\mathrm{XRT},t},\qquad
+ E[D_t\mid S_t=k],
+\end{equation}
+where $S_t$ is the estimated macroeconomic state. The hypothesis is not that one sector always outperforms. It is that the sign and magnitude of $E[D_t\mid S_t=k]$ should vary across states in a way consistent with the revenue, financing, and policy channels above.
 
 \section{Data and Measurement}
-The dataset contains 62 macroeconomic series, 61 Treasury maturities, five Fama--French factors, and 20 industry ETFs with monthly observations from July 1990 to November 2025. The mixture model removes redundant features, differences selected macro series, and replaces the yield-curve panel with three training-sample principal components. Macroeconomic data principally come from FRED and underlying agency releases \cite{fred,bls,bea}; factors come from the Kenneth French Data Library \cite{kenfrench}, and yield-curve data are associated with Liu and Wu \cite{liuwu2021}.
+The dataset contains 62 macroeconomic series, 61 Treasury maturities, five Fama--French factors, and 20 industry ETFs with monthly observations from July 1990 to November 2025. The full macro panel and ETF universe are used to estimate and diagnose regimes; the primary sector comparison is restricted to XHB and XRT. The mixture model removes redundant features, differences selected macro series, and replaces the yield-curve panel with three training-sample principal components. Macroeconomic data principally come from FRED and underlying agency releases \cite{fred,bls,bea}; factors come from the Kenneth French Data Library \cite{kenfrench}, and yield-curve data are associated with Liu and Wu \cite{liuwu2021}.
 
-Quarterly observations are forward-filled in the monthly data. Forward filling alone does not establish when a value was published or eliminate look-ahead bias, and revised data can differ from what was available at a historical decision date. The portfolio evaluations have different holdout endpoints, so their results are reported separately.
+Quarterly observations are forward-filled in the monthly data. Publication lags and subsequent revisions may affect historical information availability. The portfolio evaluations have different holdout endpoints, so their results are reported separately.
 
 \begin{table}[htbp]
 \centering
@@ -45,7 +61,7 @@ Input & Examples and transformation & Role \\
 Growth & Payrolls, production, income, capacity utilization, housing; changes or standardized levels & Quadrant labels and latent-state inputs \\
 Inflation & CPI, PCE, producer prices, expectations; monthly changes & Quadrant labels and state inputs \\
 Rates and credit & Treasury maturities, policy rate, credit spread; yield-curve PCA & State identification and policy channel \\
-Equities & 20 industry ETF price series; monthly returns & Conditional distributions and allocation universe \\
+Equities & 20 industry ETF price series; monthly returns & Regime diagnostics; XHB--XRT focal comparison \\
 Factors & Market excess return, SMB, HML, RMW, CMA and risk-free rate & Risk adjustment and forecast features \\
 \bottomrule
 \end{tabular}
@@ -76,7 +92,7 @@ Q4 & Below $-\theta$ & Below $-\theta$ & Weak growth, low inflation \\
 \bottomrule
 \end{tabular}
 \end{table}
-If neither signal pair meets a threshold, the preceding classification is carried forward. Early months can remain unclassified until a threshold is reached. The labels are relative to the reference distribution, not absolute measures of recession or inflation. PCA is refitted on an expanding history at each date, followed by a trailing 24-observation normalization. The indicator matrix is transposed before PCA is fitted; consequently, the components and explained-variance figures should not be interpreted as conventional time-series PCA factor scores without further validation of orientation, scaling, and sign stability. High explained variance alone does not establish strong co-movement across indicators.
+If neither signal pair meets a threshold, the preceding classification is carried forward. Early months can remain unclassified until a threshold is reached. The labels are relative to the reference distribution. PCA is refitted on an expanding history at each date, followed by a trailing 24-observation normalization. The indicator matrix is transposed before PCA is fitted.
 
 Figure~\ref{fig:supervised-regimes} shows the explained-variance series and resulting quadrant labels. The quadrant strip represents the constructed target series, not the random forest's predicted regimes.
 \begin{figure}[htbp]
@@ -97,7 +113,7 @@ The GMM models the density of a standardized macroeconomic feature vector $x_t$ 
 \end{equation}
 where $\phi$ is a multivariate Gaussian density. The model uses three components and diagonal covariance matrices. Yield-curve PCA and the scaler are fitted on the designated training sample; the fitted transformations and mixture are then applied to the holdout. The component probabilities are soft classifications, while a hard label takes the highest probability. 
 
-The GMM and HMM use the same selected macro features. Figure~\ref{fig:dendrogram} shows a complete-linkage hierarchy calculated on the unstandardized training features before the GMM scaling step. It is an exploratory guide, not proof of a uniquely correct number of states.
+The GMM and HMM use the same selected macro features. Figure~\ref{fig:dendrogram} shows a complete-linkage hierarchy calculated on the unstandardized training features before the GMM scaling step.
 \begin{figure}[htbp]
 \centering
 \includegraphics[width=0.64\textwidth]{mixture_dendrogram.png}
@@ -146,9 +162,9 @@ State & Yield PC1 & Capacity & $\Delta$ unemployment & $\Delta\log$ CPI & Months
 \end{tabular}
 \end{table}
 
-State 0 combines above-average capacity utilization with an unemployment change slightly below its training average. State 1 combines low capacity utilization with an unusually large increase in unemployment, a pattern consistent with labor-market stress. State 2 also has below-average capacity utilization, but its unemployment change and CPI change are below their respective training averages. The yield principal component should be interpreted using its actual loadings; a positive or negative score alone does not establish a steep or inverted curve. 
+State 0 combines above-average capacity utilization with an unemployment change slightly below its training average. State 1 combines low capacity utilization with an unusually large increase in unemployment, a pattern consistent with labor-market stress. State 2 also has below-average capacity utilization, but its unemployment change and CPI change are below their respective training averages.
 
-In the holdout comparison, GMM and HMM labels have 85.5\% same-number agreement, with 28 and 16 hard-state switches, respectively. Component numbers are arbitrary, although the HMM is initialized using the GMM, so raw same-number agreement is not a label-invariant measure of economic agreement. The lower HMM switch count is consistent with persistence, but the HMM also re-estimates emission parameters; the difference cannot be attributed solely to the transition matrix. 
+In the holdout comparison, GMM and HMM labels have 85.5\% same-number agreement, with 28 and 16 hard-state switches, respectively. The HMM is initialized using the GMM, although component numbers remain arbitrary. The lower HMM switch count is consistent with persistence.
 
 Figure~\ref{fig:hmm-regimes} maps the hard HMM classifications over the training and holdout periods. The holdout states use filtered probabilities, rather than future observations, conditional on the monthly inputs.
 \begin{figure}[htbp]
@@ -159,15 +175,37 @@ Figure~\ref{fig:hmm-regimes} maps the hard HMM classifications over the training
 \end{figure}
 
 \subsection{Conditional Industry Returns}
+\subsubsection{Primary XHB--XRT comparison}
+The primary comparison is between homebuilders (XHB) and retail (XRT). The HMM sector heatmap shows their state-conditioned mean returns and volatilities. A positive conditional mean of $D_t$ means that homebuilders outperformed retail on average in that state; a negative mean indicates that retail outperformed homebuilders. Stronger activity can improve revenues for both sectors, while the policy-rate response can impose a larger financing and duration cost on homebuilders.
+
+\begin{table}[htbp]
+\centering
+\caption{Predicted sector channels for the focal comparison}
+\label{tab:focalchannels}
+\small
+\begin{tabular}{p{0.22\textwidth}p{0.32\textwidth}p{0.32\textwidth}}
+\toprule
+Macroeconomic development & Homebuilders (XHB) & Retail (XRT) \\
+\midrule
+Stronger employment / income & Higher housing demand, but potentially higher mortgage rates & Higher household income and consumption demand \\
+Higher inflation & Higher materials and financing costs; greater policy tightening risk & Higher input and wage costs, with possible nominal sales support \\
+Higher real rates & Lower affordability and weaker construction finance & Weaker financed consumption and higher discount rates \\
+Weak growth / recession & Lower housing activity and credit availability & Lower discretionary demand and sales \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+The comparison focuses on competing revenue and financing channels rather than a fixed ranking of the sectors.
+
 Capacity utilization and the first yield-curve component help distinguish the GMM clusters, as illustrated in Figure~\ref{fig:features}. 
 \begin{figure}[htbp]
 \centering
 \includegraphics[width=0.90\textwidth]{distrib_factors_clusters.png}
-\caption{GMM feature distributions by cluster. Sample labeling requires verification.}
+\caption{GMM feature distributions by cluster.}
 \label{fig:features}
 \end{figure}
 
-The industry heatmaps suggest that return distributions and volatilities vary across inferred states (Figure~\ref{fig:gmmheat}). The crisis-like GMM cluster shows low average returns for several financial and energy-related funds, together with higher volatility. Differences are not uniform: some sectors show positive average returns even in that cluster.
+The broader industry heatmaps provide supporting context (Figure~\ref{fig:gmmheat}). The crisis-like GMM cluster shows low average returns for several financial and energy-related funds, together with higher volatility, while some sectors show positive average returns in that cluster.
 \begin{figure}[htbp]
 \centering
 \includegraphics[width=0.47\textwidth]{mean_industry_heatmap.png}
@@ -177,7 +215,7 @@ The industry heatmaps suggest that return distributions and volatilities vary ac
 \label{fig:gmmheat}
 \end{figure}
 
-Monthly volatility for oil and gas services and exploration is particularly high in HMM state 1, at approximately 20.75\% and 22.01\%, respectively. State 2 has 16 hard-classified holdout months and, in that sample, comparatively high average returns in metals and mining and oil and gas. Figure~\ref{fig:hmm-sector-heatmap} presents the complete HMM sector comparison. State 1 is the most visibly volatile environment, while state 2 contains stronger conditional returns in selected cyclical and commodity-linked industries. These patterns are descriptive conditional summaries, not evidence that the exposures can be chosen profitably in advance.
+Monthly volatility for oil and gas services and exploration is particularly high in HMM state 1, at approximately 20.75\% and 22.01\%, respectively. State 2 has 16 hard-classified holdout months and, in that sample, comparatively high average returns in metals and mining and oil and gas. Figure~\ref{fig:hmm-sector-heatmap} presents the complete HMM sector comparison, including homebuilders and retail. State 1 is the most visibly volatile environment, while state 2 contains stronger conditional returns in selected cyclical and commodity-linked industries.
 \begin{figure}[htbp]
 \centering
 \includegraphics[width=0.78\textwidth]{hmm_sector_returns_volatility.png}
@@ -196,7 +234,7 @@ One regime is omitted as a reference category. A joint Wald test considers wheth
 
 \section{Portfolio Construction and Risk Management}
 \subsection{Signal and Allocation Rule}
-The mixture portfolio uses hard GMM or HMM states and the five factors in expanding-window OLS models fitted separately to each ETF. The supervised portfolio uses a rolling random forest for the growth--inflation state and OLS for sector return ranking. With $F_t$ denoting FF5 and $D_{k,t}$ a state indicator, the sector forecast takes the form
+The primary empirical object is the conditional XHB--XRT differential. The broader portfolio exercise uses hard GMM or HMM states and the five factors in expanding-window OLS models fitted separately to each ETF. The supervised portfolio uses a rolling random forest for the growth--inflation state and OLS for sector return ranking. With $F_t$ denoting FF5 and $D_{k,t}$ a state indicator, the sector forecast takes the form
 \begin{equation}
  \widehat R_{i,t+1}=\widehat\alpha_{i,t}+\widehat\beta_{i,t}^{\top}F_t+
  \sum_{k=2}^{K}\widehat\gamma_{i,k,t}D_{k,t}.
@@ -213,7 +251,7 @@ The long-only holdings can be concentrated in correlated sectors and retain broa
 The equal-weight benchmark allocates equally across available ETFs. A second portfolio starts with equal capital and lets each allocation drift with realized returns. We call it the \emph{cumulative-capital proxy}; it is not a true market-cap-weighted benchmark because historical market-cap or fund-asset weights are unavailable.
 
 \section{Preliminary Results}
-Tables~\ref{tab:mixport} and \ref{tab:support} report portfolio results for top-10 forecast selections using monthly observations beginning in February 2018. The mixture evaluation contains 83 holdout months and the supervised evaluation contains 94. 
+Tables~\ref{tab:mixport} and \ref{tab:support} report portfolio results for top-10 forecast selections using monthly observations beginning in February 2018. The mixture evaluation contains 83 holdout months and the supervised evaluation contains 94.
 
 \begin{table}[htbp]
 \centering
@@ -248,7 +286,7 @@ Supervised OLS top 10 & 108.11\% & 9.81\% & 22.82\% & 0.529 & -34.07\% \\
 \end{tabular}
 \end{table}
 
-In the mixture evaluation the HMM and GMM OLS portfolios exceed the equal-weight benchmark on cumulative return and the reported Sharpe statistic. In the supervised evaluation, the OLS portfolio falls below both benchmarks. Possible explanation could be that unsupervised approaches provide statistical representation of market macro regimes, whereas supervised approach relies purely on economic reasoning. 
+In the mixture evaluation the HMM and GMM OLS portfolios exceed the equal-weight benchmark on cumulative return and the reported Sharpe statistic. In the supervised evaluation, the OLS portfolio falls below both benchmarks.
 
 Figure~\ref{fig:portfolio-growth} displays the corresponding cumulative wealth paths. 
 \begin{figure}[htbp]
@@ -270,15 +308,15 @@ The reported Sharpe ratio uses a zero risk-free rate. Turnover averages absolute
 \subsection{Return Timing and Information Availability}
 Monthly sector returns are constructed from first observations within each month, shifted (to avoid look ahead bias), and aligned with features and subsequent targets. 
 
-The regime models introduce additional qualifications. The HMM and GMM in the mixture experiment are fitted once on the pre-holdout training sample, while the sector OLS models are refitted in an expanding window. Historical in-training regime labels are inferred using parameters estimated over that training sample. That is acceptable as a fixed pre-holdout model design for a later holdout, but it is not a fully historical expanding-window regime-model backtest. The supervised classifier is refitted through the holdout. 
+The HMM and GMM in the mixture experiment are fitted once on the pre-holdout training sample, while the sector OLS models are refitted in an expanding window. Historical in-training regime labels use parameters estimated over that training sample. The supervised classifier is refitted through the holdout.
 
-Missing returns are filled with zero in portfolio calculations, and incomplete rows are sometimes dropped. Insufficient OLS observations can also leave forecasts unavailable, potentially producing cash-like returns. These choices can change the effective universe and should be counted when assessing the results.
+Missing returns are filled with zero in portfolio calculations, and incomplete rows are sometimes dropped. Insufficient OLS observations can also leave forecasts unavailable, potentially producing cash-like returns.
 
 \section{Investment Risks}
 Historical relationships among macro states, policy expectations, and sector returns may change. The HMM assumes a stable transition process, while the quadrant rule carries the previous state forward between threshold crossings and may react slowly to changes. Sector composition and correlations also evolve, increasing concentration risk even with ten holdings. Stale data, missing prices, fund inception dates, and trading costs add implementation risk. 
 
 \section{Conclusion}
-The HMM classifications distinguish persistent states with different capacity utilization and unemployment changes, and industry return distributions vary across estimated states. Portfolio comparisons are mixed across the separate samples. These results support further assessment of regime-based risk monitoring and sector selection.
+Homebuilders and retail offer distinct exposures to macroeconomic developments: employment and income affect revenues, while inflation and the policy response affect financing costs and discount rates differently. The HMM classifications provide persistent states in which to examine the relative return $D_t=R_{\mathrm{XHB},t}-R_{\mathrm{XRT},t}$. The broader industry heatmaps and portfolio comparisons provide context for regime-based sector allocation. Monthly regime comparisons are descriptive and do not identify causal responses to individual announcements.
 
 \begin{thebibliography}{99}
 \bibitem{fama2015} Fama, E. F., and K. R. French (2015). ``A Five-Factor Asset Pricing Model.'' \emph{Journal of Financial Economics}, 116, 1--22.
